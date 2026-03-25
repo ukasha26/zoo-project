@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Zone {
+  id          String   @id @default(uuid())
+  code        String   @unique @db.Char(1)
+  name        String   @db.VarChar(120)
+  description String?
+  capacity    Int?
+  mapCoords   Json?
+  isOpen      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  animals     Animal[]
+
+  @@map("zones")
+}
+
+model Animal {
+  id                 String   @id @default(uuid())
+  name               String   @db.VarChar(120)
+  scientificName     String?  @db.VarChar(180)
+  speciesClass       String?  @db.VarChar(80)
+  conservationStatus String?  @db.VarChar(10)
+  zoneId             String?
+  zone               Zone?    @relation(fields: [zoneId], references: [id])
+  habitatDesc        String?
+  diet               String?
+  lifespanYears      Int?
+  weightKg           Decimal? @db.Decimal(8, 2)
+  originRegion       String?  @db.VarChar(120)
+  dietSchedule       Json?
+  healthNotes        String?
+  isFeatured         Boolean  @default(false)
+  colorMorph         Boolean  @default(false)
+  media              Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("animals")
+}
+
+model ScanCard {
+  id             String    @id @default(uuid())
+  cardNumber     String    @unique @db.VarChar(20)
+  qrCode         String?
+  nfcUid         String?   @unique @db.VarChar(60)
+  balancePkr     Decimal   @default(0) @db.Decimal(10, 2)
+  membershipType String?   @db.VarChar(30)
+  expiresAt      DateTime?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  visitor        Visitor?
+  tickets        Ticket[]
+  visitLogs      VisitLog[]
+  transactions   Transaction[]
+
+  @@map("scan_cards")
+}
+
+model Visitor {
+  id           String    @id @default(uuid())
+  fullName     String    @db.VarChar(200)
+  email        String    @unique @db.VarChar(200)
+  phone        String?   @db.VarChar(20)
+  passwordHash String
+  role         String    @default("visitor") @db.VarChar(20)
+  scanCardId   String?   @unique
+  scanCard     ScanCard? @relation(fields: [scanCardId], references: [id])
+  createdAt    DateTime  @default(now())
+  lastLogin    DateTime?
+  tickets      Ticket[]
+  visitLogs    VisitLog[]
+  aiConversations AiConversation[]
+
+  @@map("visitors")
+}
+
+model Ticket {
+  id           String    @id @default(uuid())
+  visitorId    String?
+  visitor      Visitor?  @relation(fields: [visitorId], references: [id])
+  scanCardId   String?
+  scanCard     ScanCard? @relation(fields: [scanCardId], references: [id])
+  ticketType   String    @db.VarChar(30)
+  pricePkr     Decimal   @db.Decimal(10, 2)
+  visitDate    DateTime  @db.Date
+  status       String    @default("active") @db.VarChar(20)
+  zonesAccess  String[]
+  purchasedAt  DateTime  @default(now())
+  usedAt       DateTime?
+
+  @@map("tickets")
+}
+
+model VisitLog {
+  id          String    @id @default(uuid())
+  visitorId   String?
+  visitor     Visitor?  @relation(fields: [visitorId], references: [id])
+  scanCardId  String?
+  scanCard    ScanCard? @relation(fields: [scanCardId], references: [id])
+  zoneCode    String?
+  eventType   String?   @db.VarChar(30)
+  scannedAt   DateTime  @default(now())
+  deviceId    String?   @db.VarChar(80)
+
+  @@map("visit_logs")
+}
+
+model Transaction {
+  id              String   @id @default(uuid())
+  scanCardId      String
+  scanCard        ScanCard @relation(fields: [scanCardId], references: [id])
+  amountPkr       Decimal  @db.Decimal(10, 2)
+  transactionType String   @db.VarChar(30)
+  description     String?
+  paymentMethod   String?  @db.VarChar(30)
+  referenceId     String?  @db.VarChar(120)
+  createdAt       DateTime @default(now())
+
+  @@map("transactions")
+}
+
+model AiConversation {
+  id        String   @id @default(uuid())
+  visitorId String?
+  visitor   Visitor? @relation(fields: [visitorId], references: [id])
+  sessionId String?  @db.VarChar(80)
+  messages  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("ai_conversations")
+}
