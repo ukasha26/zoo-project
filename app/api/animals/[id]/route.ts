@@ -4,7 +4,10 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
 // GET /api/animals/[id]
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(
+  req: NextRequest, 
+  context: { params: Promise<{ id: string }> } // Params ko Promise define karein
+) {
   const animal = await db.animal.findUnique({
     where: { id: params.id },
     include: { zone: true },
